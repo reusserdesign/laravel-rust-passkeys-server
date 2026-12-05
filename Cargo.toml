@@ -1,0 +1,36 @@
+[package]
+name = "laravel-passkeys"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+description = "Passwordless authentication with WebAuthn passkeys for Laravel for Rust, serving the routes the @laravel/passkeys client calls."
+license = "MIT"
+repository = "https://github.com/reusserdesign/laravel-rust-passkeys-server"
+readme = "README.md"
+keywords = ["laravel", "passkeys", "webauthn", "passwordless", "authentication"]
+categories = ["web-programming", "authentication"]
+
+[lib]
+name = "laravel_passkeys"
+path = "src/lib.rs"
+
+[dependencies]
+laravel-rust = { version = "0.2.0", default-features = false, features = ["database"] }
+base64 = "0.22"
+getrandom = "0.3"
+hmac = "0.12"
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+rsa = { version = "0.9", default-features = false, features = ["std", "sha2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+tracing = "0.1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.2.0", default-features = false, features = ["database-sqlite", "inertia", "minijinja"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+rsa = { version = "0.9", features = ["sha2"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
