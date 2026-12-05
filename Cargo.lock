@@ -1777,25 +1777,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "laravel-passkeys"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "getrandom 0.3.4",
- "hmac 0.12.1",
- "laravel-rust",
- "p256",
- "rand_core 0.6.4",
- "rsa",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "laravel-rust"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2216,6 +2197,25 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
+]
+
+[[package]]
+name = "laravel-rust-passkeys"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "hmac 0.12.1",
+ "laravel-rust",
+ "p256",
+ "rand_core 0.6.4",
+ "rsa",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

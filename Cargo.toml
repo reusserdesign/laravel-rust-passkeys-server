@@ -1,9 +1,8 @@
 [package]
-name = "laravel-passkeys"
+name = "laravel-rust-passkeys"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-publish = false
 description = "Passwordless authentication with WebAuthn passkeys for Laravel for Rust, serving the routes the @laravel/passkeys client calls."
 license = "MIT"
 repository = "https://github.com/reusserdesign/laravel-rust-passkeys-server"
@@ -14,6 +13,14 @@ categories = ["web-programming", "authentication"]
 [lib]
 name = "laravel_passkeys"
 path = "src/lib.rs"
+
+[features]
+# A database driver, for building the crate on its own, as `cargo publish` and docs.rs do.
+# Applications don't need it: their own driver feature applies.
+sqlite = ["laravel-rust/database-sqlite"]
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
 
 [dependencies]
 laravel-rust = { version = "0.2.0", default-features = false, features = ["database"] }

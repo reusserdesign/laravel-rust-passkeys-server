@@ -6,12 +6,18 @@ Passwordless authentication with [WebAuthn](https://www.w3.org/TR/webauthn-3/) p
 
 ## Install
 
-```toml
-[dependencies]
-laravel-passkeys = { git = "https://github.com/reusserdesign/laravel-rust-passkeys-server", tag = "v0.1.0" }
+```shell
+cargo add laravel-rust-passkeys
 ```
 
-It needs `laravel-rust` 0.2 with the `database` feature and Rust 1.99. The WebAuthn checks are written in Rust on [RustCrypto](https://github.com/RustCrypto)'s `p256` and `rsa`, without OpenSSL.
+or in `Cargo.toml`:
+
+```toml
+[dependencies]
+laravel-rust-passkeys = "0.1"
+```
+
+The crate imports as `laravel_passkeys`. It needs `laravel-rust` 0.2 with the `database` feature and Rust 1.99. The WebAuthn checks are written in Rust on [RustCrypto](https://github.com/RustCrypto)'s `p256` and `rsa`, without OpenSSL.
 
 ## Set up
 
