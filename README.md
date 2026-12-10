@@ -14,7 +14,7 @@ or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-passkeys = "0.2"
+laravel-rust-passkeys = "0.3"
 ```
 
 The crate imports as `laravel_passkeys`. It needs `laravel-rust` 0.3 with the `database` feature and Rust 1.99. The WebAuthn checks are written in Rust on [RustCrypto](https://github.com/RustCrypto)'s `p256` and `rsa`, without OpenSSL.
