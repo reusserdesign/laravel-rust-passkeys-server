@@ -23,7 +23,7 @@ sqlite = ["laravel-rust/database-sqlite"]
 features = ["sqlite"]
 
 [dependencies]
-laravel-rust = { version = "0.3.0", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["database"] }
 base64 = "0.22"
 getrandom = "0.3"
 hmac = "0.12"
@@ -36,7 +36,7 @@ subtle = "2"
 tracing = "0.1"
 
 [dev-dependencies]
-laravel-rust = { version = "0.3.0", default-features = false, features = ["database-sqlite", "inertia", "minijinja"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite", "inertia", "minijinja"] }
 p256 = { version = "0.13", features = ["ecdsa"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
 rsa = { version = "0.9", features = ["sha2"] }
