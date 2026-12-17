@@ -27,11 +27,13 @@ pub mod events;
 pub mod handlers;
 mod model;
 mod passkeys;
+mod user_id;
 pub mod webauthn;
 
 pub use config::PasskeysConfig;
 pub use model::{Passkey, PasskeyUser};
 pub use passkeys::{Action, Passkeys};
+pub use user_id::{UserId, UserKey};
 
 /// A boxed future that is `Send`, as callbacks return.
 pub type BoxFuture<'a, T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;

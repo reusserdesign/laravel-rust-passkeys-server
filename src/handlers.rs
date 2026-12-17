@@ -216,7 +216,7 @@ pub async fn destroy<U: PasskeyUser>(
     request: Request,
 ) -> laravel::Result<Response> {
     let passkey = Passkey::find_or_fail(id).await?;
-    if passkey.user_id != user.auth_id() {
+    if passkey.user_id != user.passkey_user_id() {
         return Err(laravel::abort_with(403, "This action is unauthorized."));
     }
     passkeys.delete(&user, passkey.clone()).await?;

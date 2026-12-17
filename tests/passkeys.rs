@@ -2,7 +2,7 @@ mod common;
 
 use laravel::testing::prelude::*;
 use laravel_passkeys::events::{PasskeyDeleted, PasskeyRegistered, PasskeyVerified};
-use laravel_passkeys::{Passkey, Passkeys};
+use laravel_passkeys::{Passkey, Passkeys, UserId};
 
 use common::{Authenticator, User};
 
@@ -370,6 +370,28 @@ async fn options_expire_and_their_challenge_works_once(app: Application) -> lara
         .await
         .expect_err("the challenge is spent");
     assert!(format!("{error:?}").contains("session expired"), "{error:?}");
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn users_keyed_by_integers_keep_a_big_integer_user_id(app: Application) -> laravel::Result<()> {
+    let user = common::user("taylor@laravel.com").await?;
+    common::register(&app, &user, &mut Authenticator::new(), "Key")
+        .await
+        .assert_ok();
+
+    let passkey = Passkey::first_where(Passkey::user_id.eq(user.id)).await?.unwrap();
+    assert_eq!(passkey.user_id, UserId::Integer(user.id));
+    assert_eq!(passkey.user_id.key::<i64>(), Some(user.id));
+    let kind: Option<String> = laravel::db::query!("select typeof(user_id) from passkeys")
+        .select_one_as()
+        .await?;
+    assert_eq!(kind.as_deref(), Some("integer"));
+
+    // The foreign key still deletes a user's passkeys with them...
+    user.delete().await?;
+    assert_eq!(Passkey::query().count().await?, 0);
 
     Ok(())
 }

@@ -8,6 +8,7 @@ use laravel::time::Timestamp;
 use sha2::Sha256;
 
 use crate::aaguids;
+use crate::user_id::{UserId, UserKey};
 use crate::webauthn::StoredCredential;
 
 /// A passkey: a public key on one of the user's authenticators, such as iCloud Keychain or a
@@ -15,7 +16,8 @@ use crate::webauthn::StoredCredential;
 #[model]
 pub struct Passkey {
     pub id: i64,
-    pub user_id: i64,
+    /// The owner's ID: an integer, or text for users keyed by UUIDs, ULIDs, or strings.
+    pub user_id: UserId,
     /// The name the user gave the passkey, such as "My MacBook".
     pub name: String,
     /// The credential ID, base64url.
@@ -40,12 +42,18 @@ impl Passkey {
     }
 }
 
-/// A user who may have passkeys: a model that derives `Authenticatable`, keyed by an `i64` that
-/// the `passkeys` table's `user_id` holds. The application's `User` model is one.
+/// A user who may have passkeys: a model that derives `Authenticatable`, whose `auth_id` is its
+/// key. The application's `User` model is one, keyed by an integer, a [`Uuid`](laravel::str::Uuid),
+/// a [`Ulid`](laravel::str::Ulid), or a `String`. See [`UserKey`].
 ///
 /// Authenticators show the user's `name` column, or else `email`, and their `email` as the
 /// username, as laravel/passkeys does.
-pub trait PasskeyUser: Authenticatable<Id = i64> + Model<Key = i64> {
+pub trait PasskeyUser: Authenticatable<Id = <Self as Model>::Key> + Model<Key: UserKey> {
+    /// The ID that the user's passkeys hold in `user_id`.
+    fn passkey_user_id(&self) -> UserId {
+        UserId::of(&self.auth_id())
+    }
+
     /// The opaque, stable user handle that the user's passkeys hold: an HMAC of the table and key,
     /// so it reveals neither.
     fn passkey_user_handle(&self, secret: &str) -> Vec<u8> {
@@ -67,7 +75,7 @@ pub trait PasskeyUser: Authenticatable<Id = i64> + Model<Key = i64> {
     }
 }
 
-impl<U> PasskeyUser for U where U: Authenticatable<Id = i64> + Model<Key = i64> {}
+impl<U> PasskeyUser for U where U: Authenticatable<Id = <U as Model>::Key> + Model<Key: UserKey> {}
 
 fn column<U: Model>(user: &U, name: &str) -> Option<String> {
     let column = U::META.columns.iter().find(|column| column.name == name)?;

@@ -16,10 +16,12 @@ use laravel::routing::{Route, Router};
 use laravel::validation::InvalidInput;
 
 use crate::events::{PasskeyDeleted, PasskeyRegistered, PasskeyVerified};
+use crate::user_id::{UserKey, use_text_user_ids};
 use crate::webauthn::{self, CreationOptions, PublicKeyCredential, RequestOptions};
 use crate::{BoxFuture, Passkey, PasskeyUser, PasskeysConfig, handlers};
 
 laravel::db::migrations!(pub(crate) fn migrations = "database/migrations");
+laravel::db::migrations!(pub(crate) fn text_user_id_migrations = "database/text_user_ids");
 
 pub(crate) type AuthorizeLogin<U> =
     Arc<dyn for<'a> Fn(&'a Request, &'a U, &'a Passkey) -> BoxFuture<'a, laravel::Result<bool>> + Send + Sync>;
@@ -133,7 +135,8 @@ impl<U: PasskeyUser> Passkeys<U> {
         self
     }
 
-    /// Don't register the migration that creates the `passkeys` table.
+    /// Don't register the migrations that create the `passkeys` table and, for users keyed by text,
+    /// change its `user_id` column to text.
     #[must_use]
     pub fn ignore_migrations(mut self) -> Self {
         self.registers_migrations = false;
@@ -215,7 +218,7 @@ impl<U: PasskeyUser> Passkeys<U> {
     /// Fails when the query fails.
     pub async fn passkeys_of(&self, user: &U) -> laravel::Result<Vec<Passkey>> {
         Passkey::query()
-            .filter(Passkey::user_id.eq(user.auth_id()))
+            .filter(Passkey::user_id.eq(user.passkey_user_id()))
             .oldest(Passkey::id)
             .get()
             .await
@@ -228,7 +231,7 @@ impl<U: PasskeyUser> Passkeys<U> {
     /// Fails when the query fails.
     pub async fn has_passkeys(&self, user: &U) -> laravel::Result<bool> {
         Passkey::query()
-            .filter(Passkey::user_id.eq(user.auth_id()))
+            .filter(Passkey::user_id.eq(user.passkey_user_id()))
             .exists()
             .await
     }
@@ -316,7 +319,7 @@ impl<U: PasskeyUser> Passkeys<U> {
         }
 
         let passkey = create!(Passkey {
-            user_id: user.auth_id(),
+            user_id: user.passkey_user_id(),
             name: name.to_owned(),
             credential_id,
             credential: stored,
@@ -351,7 +354,7 @@ impl<U: PasskeyUser> Passkeys<U> {
         let Some(mut passkey) = Passkey::first_where(Passkey::credential_id.eq(&credential_id)).await? else {
             return Err(invalid(UNKNOWN));
         };
-        if user.is_some_and(|user| user.auth_id() != passkey.user_id) {
+        if user.is_some_and(|user| user.passkey_user_id() != passkey.user_id) {
             return Err(invalid(UNKNOWN));
         }
 
@@ -363,7 +366,10 @@ impl<U: PasskeyUser> Passkeys<U> {
             invalid("Unable to verify passkey. Please try again.")
         })?;
 
-        let Some(owner) = laravel::model::__query::<U>().find(passkey.user_id).await? else {
+        let Some(key) = passkey.user_id.key::<U::Key>() else {
+            return Err(invalid(UNKNOWN));
+        };
+        let Some(owner) = laravel::model::__query::<U>().find(key).await? else {
             return Err(invalid(UNKNOWN));
         };
         update!(passkey {
@@ -430,8 +436,13 @@ impl<U: PasskeyUser> ServiceProvider for Passkeys<U> {
     fn register(&self, app: &mut Registrar) {
         app.instance(self.clone());
 
+        let text = <U::Key as UserKey>::TEXT;
+        use_text_user_ids(text);
         if self.registers_migrations {
             app.migrations().add(migrations());
+            if text {
+                app.migrations().add(text_user_id_migrations());
+            }
         }
         if self.registers_routes {
             let passkeys = self.clone();

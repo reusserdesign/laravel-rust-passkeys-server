@@ -31,7 +31,19 @@ Application::configure().with_providers(|providers| {
 
 The provider registers a migration that creates the `passkeys` table. Run `laravel migrate`.
 
-`User` is a model that derives `Authenticatable`, keyed by an `i64`, as new applications define it. Authenticators show its `name` (or else `email`) and its `email` as the username.
+`User` is a model that derives `Authenticatable`, as new applications define it. Authenticators show its `name` (or else `email`) and its `email` as the username.
+
+### Users keyed by UUIDs or ULIDs
+
+The `passkeys` table's `user_id` follows the user model's key, as Laravel's `foreignIdFor` does. For a key that's an integer, such as the `i64` of new applications, it's a big integer with a foreign key that deletes a user's passkeys with them. For a key that's text, such as `laravel::str::Uuid`, `laravel::str::Ulid`, or a `String`, the provider adds a migration, `2026_12_16_000000_change_passkeys_user_id_to_text`, that changes `user_id` to a string. Nothing else changes for applications keyed by integers.
+
+A text `user_id` has no foreign key, as it can't reference PostgreSQL's native `uuid` columns, so delete a user's passkeys when you delete the user:
+
+```rust
+Passkey::query().filter(Passkey::user_id.eq(user.id)).delete().await?;
+```
+
+`Passkey::user_id` is a `UserId`: `UserId::Integer` or `UserId::Text`. Compare it with a user's key, as in `Passkey::user_id.eq(user.id)`, or get the key back with `passkey.user_id.key::<Uuid>()`. ULIDs are stored in lowercase, as laravel-rust 0.4 writes them. For a key type of your own, such as a `Newtype` over one of these, implement `UserKey` with the `TEXT` of the type it wraps.
 
 ## Routes
 
@@ -89,7 +101,7 @@ As in laravel/passkeys, only the `none` attestation format is accepted: passkeys
 | `authorize_login_using(..)` | Refuse a user who proved a passkey, such as a suspended account, as `Passkeys::authorizeLoginUsing` does |
 | `respond(Action::Login, ..)` | Replace a response, as binding a response contract does |
 | `ignore_routes()` | Register the routes yourself with `passkeys.routes(route)` or the public `handlers` |
-| `ignore_migrations()` | Create the `passkeys` table yourself |
+| `ignore_migrations()` | Create the `passkeys` table yourself, with a text `user_id` for users keyed by text |
 
 `Passkeys` also has the actions the routes use: `registration_options`, `store`, `verification_options`, `verify` (which scopes verification to a user, for confirming sensitive actions), `delete`, `passkeys_of`, and `has_passkeys`. `Passkey::authenticator()` names the authenticator that holds a passkey, such as "iCloud Keychain" or "1Password".
 
@@ -126,7 +138,7 @@ Different:
 - `Passkeys` is a builder you register as a provider. The settings come from the environment, not a published config file.
 - The stored credential is this package's own JSON, so it can't be shared with a PHP application's database.
 - A failed WebAuthn check answers a validation error rather than an exception.
-- The user is keyed by an `i64`.
+- A `user_id` of text, for users keyed by UUIDs or ULIDs, has no foreign key.
 
 ## License
 
